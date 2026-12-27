@@ -1,0 +1,32 @@
+name: Build BlackIce IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode Project
+        working-directory: blackice-ios
+        run: xcodegen generate
+      - name: Build Unsigned .app
+        working-directory: blackice-ios
+        run: |
+          xcodebuild -project BlackIce.xcodeproj -scheme BlackIce -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -derivedDataPath build
+      - name: Package BlackIce.ipa
+        working-directory: blackice-ios
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/BlackIce.app Payload/
+          zip -r BlackIce.ipa Payload
+      - name: Upload BlackIce.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlackIce-iOS-IPA
+          path: blackice-ios/BlackIce.ipa
